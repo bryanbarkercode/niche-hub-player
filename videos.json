@@ -1,0 +1,39 @@
+{
+  "_comment": "Example playlist for the @HungBryky Niche Hub player. Replace these placeholder entries with real picks from your scans.",
+  "updatedAt": "2026-12-26",
+  "videos": [
+    {
+      "id": "example-1",
+      "example": true,
+      "title": "EXAMPLE 1 — Curvy/BBC teaser (replace with real scan pick)",
+      "creator": "@example_creator_1",
+      "date": "2026-12-26",
+      "tags": ["BBC", "PAWG"],
+      "postUrl": "https://x.com/example_creator_1/status/0000000000000000001",
+      "streamUrl": "https://video.twimg.com/ext_tw_video/EXAMPLE_HD_STREAM_1.mp4",
+      "thumbnailUrl": ""
+    },
+    {
+      "id": "example-2",
+      "example": true,
+      "title": "EXAMPLE 2 — Oiled PAWG clip (replace with real scan pick)",
+      "creator": "@example_creator_2",
+      "date": "2026-12-25",
+      "tags": ["PAWG", "Oil"],
+      "postUrl": "https://x.com/example_creator_2/status/0000000000000000002",
+      "streamUrl": "https://video.twimg.com/ext_tw_video/EXAMPLE_HD_STREAM_2.mp4",
+      "thumbnailUrl": ""
+    },
+    {
+      "id": "example-3",
+      "example": true,
+      "title": "EXAMPLE 3 — Interracial scene preview (replace with real scan pick)",
+      "creator": "@example_creator_3",
+      "date": "2026-12-24",
+      "tags": ["BBC", "Oil"],
+      "postUrl": "https://x.com/example_creator_3/status/0000000000000000003",
+      "streamUrl": "https://video.twimg.com/ext_tw_video/EXAMPLE_HD_STREAM_3.mp4",
+      "thumbnailUrl": ""
+    }
+  ]
+}
