@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Makes the page look good on phones and laptops alike -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Niche Hub Player</title>
+
+  <!--
+    STYLES (CSS)
+    This section controls colors, spacing, and layout.
+    Everything is in one file so you don't need any build tools.
+  -->
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-hover: #1f2430;
+      --border: #272c38;
+      --text: #eef1f6;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Top bar with title and playlist info */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    header .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Two-column layout: video player on the left, clickable list on the right */
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* Video player container */
+    .player-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .video-wrap {
+      position: relative;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      display: block;
+    }
+
+    /* Shown if a placeholder URL is selected or a stream fails to load */
+    .fallback-notice {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 17, 21, 0.92);
+      padding: 24px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .fallback-notice.visible {
+      display: flex;
+    }
+
+    .fallback-notice p {
+      margin: 0;
+      max-width: 460px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    /* Info and buttons below the video */
+    .player-meta {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .player-meta h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #a8c7ff;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    button, a.btn {
+      font: inherit;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-hover);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover, a.btn:hover {
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    a.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      margin-left: auto;
+    }
+
+    /* Right-side playlist panel */
+    .playlist-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      max-height: 75vh;
+      overflow: hidden;
+    }
+
+    .playlist-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .playlist {
+      list-style: none;
+      margin: 0;
+      padding: 8px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .playlist-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .playlist-item:hover {
+      background: var(--panel-hover);
+    }
+
+    .playlist-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .playlist-item .item-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .playlist-item .item-sub {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header>
+    <div>
+      <h1>Niche Hub Player</h1>
+      <div class="subtitle" id="playlistStatus">Loading playlist…</div>
+    </div>
+    <!-- Future upgrade spot: a "Player / Feed Mode" toggle button can go right here -->
+  </header>
+
+  <!-- MAIN CONTENT: VIDEO PLAYER + PLAYLIST -->
+  <main>
+    <!-- LEFT: INLINE HD VIDEO PLAYER -->
+    <section class="player-card">
+      <div class="video-wrap">
+        <!--
+          Standard HTML5 video player.
+          Streams directly from the URL in videos.json (X's servers) with no local downloads.
+        -->
+        <video id="videoPlayer" controls playsinline preload="metadata"></video>
+
+        <!-- Helpful fallback if the entry is an example placeholder or the stream link fails -->
+        <div class="fallback-notice" id="fallbackNotice">
+          <strong id="fallbackTitle">Stream unavailable</strong>
+          <p id="fallbackText"></p>
+          <a class="btn btn-primary" id="fallbackLink" href="#" target="_blank" rel="noopener noreferrer">
+            Open original post on X
+          </a>
+        </div>
+      </div>
+
+      <div class="player-meta">
+        <h2 id="videoTitle">Select a video</h2>
+
+        <div class="meta-row">
+          <span id="videoCreator"></span>
+          <div class="tags" id="videoTags"></div>
+        </div>
+
+        <div class="controls">
+          <button id="prevBtn" type="button">Previous</button>
+          <button id="nextBtn" type="button">Next</button>
+          <!-- Always links back to the creator's original X post for credit and fallback -->
+          <a class="btn btn-primary" id="originalPostLink" href="#" target="_blank" rel="noopener noreferrer">
+            Original post on X
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CLICKABLE PLAYLIST -->
+    <aside class="playlist-card">
+      <div class="playlist-header">
+        <span>Playlist</span>
+        <span class="subtitle" id="playlistCount">0 videos</span>
+      </div>
+      <ul class="playlist" id="playlist"></ul>
+    </aside>
+  </main>
+
+  <!--
+    APP LOGIC (JavaScript)
+    1. Loads videos.json from the same folder.
+    2. Draws the clickable playlist.
+    3. Loads the selected HD stream URL into the <video> player.
+  -->
+  <script>
+    // Grab the HTML elements we need to update
+    const videoPlayer = document.getElementById("videoPlayer");
+    const videoTitle = document.getElementById("videoTitle");
+    const videoCreator = document.getElementById("videoCreator");
+    const videoTags = document.getElementById("videoTags");
+    const originalPostLink = document.getElementById("originalPostLink");
+    const playlistEl = document.getElementById("playlist");
+    const playlistCount = document.getElementById("playlistCount");
+    const playlistStatus = document.getElementById("playlistStatus");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const fallbackNotice = document.getElementById("fallbackNotice");
+    const fallbackTitle = document.getElementById("fallbackTitle");
+    const fallbackText = document.getElementById("fallbackText");
+    const fallbackLink = document.getElementById("fallbackLink");
+
+    let videos = [];
+    let currentIndex = 0;
+
+    // Show or hide the fallback overlay on top of the video player
+    function showFallback(title, text, postUrl) {
+      fallbackTitle.textContent = title;
+      fallbackText.textContent = text;
+      fallbackLink.href = postUrl || "#";
+      fallbackNotice.classList.add("visible");
+    }
+
+    function hideFallback() {
+      fallbackNotice.classList.remove("visible");
+    }
+
+    // Load one video by its position in the videos array
+    function selectVideo(index) {
+      if (!videos.length) return;
+      currentIndex = index;
+      const item = videos[index];
+
+      // Update text details and original X post link
+      videoTitle.textContent = item.title || "Untitled video";
+      videoCreator.textContent = [item.creator, item.date].filter(Boolean).join(" · ");
+      originalPostLink.href = item.postUrl || "#";
+
+      // Draw tag pills (e.g. BBC, PAWG, Oil)
+      videoTags.innerHTML = "";
+      (item.tags || []).forEach((tag) => {
+        const span = document.createElement("span");
+        span.className = "tag";
+        span.textContent = tag;
+        videoTags.appendChild(span);
+      });
+
+      // Enable/disable Previous and Next buttons
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === videos.length - 1;
+
+      // Highlight the active item in the playlist
+      document.querySelectorAll(".playlist-item").forEach((el, i) => {
+        el.classList.toggle("active", i === index);
+      });
+
+      // Reset player before loading the new stream URL
+      hideFallback();
+      videoPlayer.pause();
+      videoPlayer.removeAttribute("src");
+      videoPlayer.poster = item.thumbnailUrl || "";
+
+      // If this is a placeholder example entry, explain how to swap in a real URL
+      if (item.example || !item.streamUrl || item.streamUrl.includes("EXAMPLE_HD_STREAM")) {
+        videoPlayer.load();
+        showFallback(
+          "Example placeholder entry",
+          "Replace streamUrl and postUrl in videos.json with a real HD stream link from your scan to play inline.",
+          item.postUrl
+        );
+        return;
+      }
+
+      // Point the HTML5 player straight at the original host's HD stream URL
+      videoPlayer.src = item.streamUrl;
+      videoPlayer.load();
+    }
+
+    // If X's server blocks or expires a stream URL, offer a one-click link to the original post
+    videoPlayer.addEventListener("error", () => {
+      const item = videos[currentIndex];
+      if (!item || item.example) return;
+      showFallback(
+        "Couldn't stream this video inline",
+        "The host may have expired or restricted this direct link. You can still watch it on the original X post.",
+        item.postUrl
+      );
+    });
+
+    // Build the clickable playlist sidebar from videos.json
+    function renderPlaylist() {
+      playlistEl.innerHTML = "";
+      playlistCount.textContent = `${videos.length} ${videos.length === 1 ? "video" : "videos"}`;
+
+      videos.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.className = "playlist-item";
+        li.innerHTML = `
+          <div class="item-title"></div>
+          <div class="item-sub">
+            <span class="item-creator"></span>
+            <span class="item-date"></span>
+          </div>
+        `;
+        li.querySelector(".item-title").textContent = item.title || "Untitled video";
+        li.querySelector(".item-creator").textContent = item.creator || "";
+        li.querySelector(".item-date").textContent = item.date || "";
+        li.addEventListener("click", () => selectVideo(index));
+        playlistEl.appendChild(li);
+      });
+    }
+
+    // Wire up Previous and Next buttons
+    prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) selectVideo(currentIndex - 1);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex < videos.length - 1) selectVideo(currentIndex + 1);
+    });
+
+    // Start the app: fetch videos.json from the same folder
+    async function init() {
+      try {
+        const response = await fetch("./videos.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        videos = Array.isArray(data.videos) ? data.videos : [];
+        playlistStatus.textContent = data.updatedAt
+          ? `Last updated ${data.updatedAt}`
+          : "Playlist loaded";
+
+        renderPlaylist();
+        if (videos.length > 0) {
+          selectVideo(0);
+        } else {
+          showFallback("Playlist is empty", "Add video entries to videos.json and refresh the page.", "#");
+        }
+      } catch (err) {
+        playlistStatus.textContent = "Could not load videos.json";
+        showFallback(
+          "Could not load videos.json",
+          "Make sure index.html and videos.json are in the same folder and you opened the page using npx serve .",
+          "#"
+        );
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
