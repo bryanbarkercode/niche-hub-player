@@ -1,6 +1,6 @@
 # Niche Hub Player
 
-A simple one-page video player. `index.html` loads a playlist from `videos.json` and plays each clip in the browser.
+A one-page video player. `index.html` loads a playlist from `videos.json` and plays each clip in the browser.
 
 ## Run it locally
 
@@ -18,6 +18,41 @@ You need [Node.js](https://nodejs.org/) installed so `npx` is available.
 Opening `index.html` by double-clicking it will not work. The page has to be served over HTTP so it can load `videos.json`.
 
 The starter playlist uses example placeholders, so the player will show a short note instead of a real video until you add scan links.
+
+## Use the player
+
+- Click a playlist item to load that clip.
+- Use **Previous**, **Play**, **Next**, **Mute**, and **Fullscreen** under the video, or the video’s own controls.
+- Type in the search box to filter by title, creator, date, or tag.
+- Click tag chips to narrow the list. A clip must include every selected tag. Click **All** or press `Esc` to clear filters.
+- If a clip has a `thumbnailUrl`, the playlist shows that image. If the field is empty, the playlist shows a simple color fallback instead.
+
+### Keyboard shortcuts
+
+These work when you are not typing in the search box:
+
+| Key | Action |
+| --- | --- |
+| `/` | Jump to search |
+| `Esc` | Clear search and tag filters |
+| `Space` or `K` | Play or pause |
+| `←` / `→` or `J` / `L` | Seek back or forward 5 seconds |
+| `↑` / `↓` | Volume up or down |
+| `N` / `P` | Next or previous clip in the current filtered list |
+| `M` | Mute or unmute |
+| `F` | Fullscreen |
+| `?` | Scroll to the shortcut hint |
+
+The player remembers the current clip and, for real streams, the playback position. Refresh the page and it returns to that clip and time.
+
+On a phone, the player stacks above the playlist. Search, tags, and the clip list stay usable with touch.
+
+## If something looks empty
+
+- **Loading** appears while `videos.json` is being read.
+- **Playlist is empty** means the file loaded, but the `videos` list has no entries.
+- **No matching clips** means search or tags hid every item. Clear the filters to see the full list again.
+- **Could not load videos.json** means the file is missing, the JSON is invalid, or the page was not opened through `npx serve .`. Use **Try again** after you fix the file.
 
 ## Replace the example videos
 

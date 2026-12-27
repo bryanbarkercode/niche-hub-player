@@ -2,78 +2,120 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <!-- Makes the page look good on phones and laptops alike -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Niche Hub Player</title>
-
-  <!--
-    STYLES (CSS)
-    This section controls colors, spacing, and layout.
-    Everything is in one file so you don't need any build tools.
-  -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314171f'/><path d='M12 9v14l12-7z' fill='%23d4b483'/></svg>" />
   <style>
     :root {
-      --bg: #0f1115;
-      --panel: #171a21;
-      --panel-hover: #1f2430;
-      --border: #272c38;
-      --text: #eef1f6;
+      --bg: #07080b;
+      --bg-elev: #101218;
+      --panel: #14171f;
+      --panel-2: #1b1f2a;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f1ea;
       --muted: #9aa3b2;
-      --accent: #4f8cff;
-      --accent-soft: rgba(79, 140, 255, 0.16);
+      --gold: #d4b483;
+      --gold-soft: rgba(212, 180, 131, 0.16);
+      --gold-strong: #f0d7a8;
+      --danger: #e08b7a;
+      --ok: #8fbf9f;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+      --player-max: 980px;
     }
 
     * { box-sizing: border-box; }
 
-    body {
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
+      min-height: 100%;
     }
 
-    /* Top bar with title and playlist info */
+    body {
+      font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(212, 180, 131, 0.08), transparent 50%),
+        radial-gradient(900px 400px at 100% 0%, rgba(90, 120, 180, 0.08), transparent 46%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 12px;
+      top: -40px;
+      background: var(--gold);
+      color: #1a140c;
+      padding: 8px 12px;
+      border-radius: 8px;
+      z-index: 20;
+    }
+
+    .skip-link:focus { top: 12px; }
+
     header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 16px 24px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
+      align-items: flex-end;
+      gap: 16px;
+      padding: 22px 28px 16px;
+      border-bottom: 1px solid var(--line);
     }
 
-    header h1 {
+    .brand h1 {
       margin: 0;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      font-weight: 650;
     }
 
-    header .subtitle {
-      font-size: 13px;
+    .brand .kicker {
+      margin: 0 0 6px;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .header-meta {
+      text-align: right;
       color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
     }
 
-    /* Two-column layout: video player on the left, clickable list on the right */
     main {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 360px;
-      gap: 20px;
-      max-width: 1400px;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+      gap: 22px;
+      max-width: 1480px;
       margin: 0 auto;
-      padding: 20px 24px;
+      padding: 22px 28px 32px;
     }
 
-    @media (max-width: 900px) {
-      main { grid-template-columns: 1fr; }
-    }
-
-    /* Video player container */
-    .player-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .player-card,
+    .playlist-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 28%), var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
       overflow: hidden;
+    }
+
+    .player-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
 
     .video-wrap {
@@ -92,13 +134,14 @@
       display: block;
     }
 
-    /* Shown if a placeholder URL is selected or a stream fails to load */
-    .fallback-notice {
+    .stage-overlay {
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(15, 17, 21, 0.92);
-      padding: 24px;
+      background:
+        linear-gradient(180deg, rgba(7, 8, 11, 0.55), rgba(7, 8, 11, 0.92)),
+        #0b0d12;
+      padding: 28px;
       text-align: center;
       flex-direction: column;
       align-items: center;
@@ -106,30 +149,62 @@
       gap: 12px;
     }
 
-    .fallback-notice.visible {
-      display: flex;
+    .stage-overlay.visible { display: flex; }
+
+    .stage-overlay h2,
+    .stage-overlay strong {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
     }
 
-    .fallback-notice p {
+    .stage-overlay p {
       margin: 0;
       max-width: 460px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.55;
       font-size: 14px;
     }
 
-    /* Info and buttons below the video */
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--gold);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     .player-meta {
-      padding: 16px 20px;
+      padding: 18px 20px 20px;
       display: flex;
       flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
       gap: 12px;
+      align-items: flex-start;
     }
 
     .player-meta h2 {
       margin: 0;
-      font-size: 17px;
-      line-height: 1.35;
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 620;
+    }
+
+    .now-playing {
+      flex: none;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding-top: 6px;
     }
 
     .meta-row {
@@ -138,8 +213,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      font-size: 14px;
       color: var(--muted);
+      font-size: 14px;
     }
 
     .tags {
@@ -148,12 +223,27 @@
       gap: 6px;
     }
 
-    .tag {
+    .tag,
+    .tag-filter {
       font-size: 12px;
-      padding: 3px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: #a8c7ff;
+      border: 1px solid transparent;
+      background: var(--gold-soft);
+      color: var(--gold-strong);
+    }
+
+    .tag-filter {
+      cursor: pointer;
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .tag-filter[aria-pressed="true"] {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-strong);
     }
 
     .controls {
@@ -161,128 +251,322 @@
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
     }
 
-    button, a.btn {
-      font: inherit;
+    .controls button,
+    a.btn,
+    .stage-overlay button,
+    .playlist-empty button {
       font-size: 14px;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel-hover);
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-2);
       color: var(--text);
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      min-height: 40px;
     }
 
-    button:hover, a.btn:hover {
-      border-color: var(--accent);
+    .controls button:hover,
+    a.btn:hover,
+    .stage-overlay button:hover,
+    .playlist-empty button:hover {
+      border-color: var(--gold);
     }
 
-    button:disabled {
+    .controls button:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
 
-    a.btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      margin-left: auto;
+    [hidden] { display: none !important; }
+
+    a.btn-primary, .stage-overlay button.btn-primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #1a140c;
+      font-weight: 650;
     }
 
-    /* Right-side playlist panel */
+    .controls .btn-primary { margin-left: auto; }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     .playlist-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
       display: flex;
       flex-direction: column;
-      max-height: 75vh;
-      overflow: hidden;
+      min-height: 0;
+      max-height: calc(100vh - 128px);
+      position: sticky;
+      top: 16px;
+    }
+
+    .playlist-toolbar {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     .playlist-header {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      font-size: 14px;
-      font-weight: 600;
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .playlist-header h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: #0d1016;
+      color: var(--text);
+      padding: 10px 12px 10px 38px;
+    }
+
+    .search-wrap input::placeholder { color: #7d8696; }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .playlist-status {
+      min-height: 18px;
+      color: var(--muted);
+      font-size: 12px;
     }
 
     .playlist {
       list-style: none;
       margin: 0;
-      padding: 8px;
+      padding: 10px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .playlist-item {
-      padding: 10px 12px;
-      border-radius: 8px;
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 12px;
+      padding: 8px;
+      border-radius: 14px;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: background 0.15s ease;
+      background: transparent;
+      text-align: left;
+      width: 100%;
+      color: inherit;
     }
 
-    .playlist-item:hover {
-      background: var(--panel-hover);
-    }
+    .playlist-item:hover { background: var(--panel-2); }
 
     .playlist-item.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
+      background: var(--gold-soft);
+      border-color: rgba(212, 180, 131, 0.45);
     }
 
-    .playlist-item .item-title {
+    .thumb {
+      position: relative;
+      width: 112px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b0d12;
+      flex: none;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      font-weight: 650;
+    }
+
+    .item-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .item-title {
       font-size: 14px;
-      font-weight: 500;
-      margin-bottom: 4px;
-      line-height: 1.3;
+      font-weight: 600;
+      line-height: 1.35;
     }
 
-    .playlist-item .item-sub {
+    .item-sub {
       font-size: 12px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
       gap: 8px;
     }
+
+    .item-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .item-tags .tag {
+      padding: 2px 7px;
+      font-size: 11px;
+    }
+
+    .playlist-empty,
+    .playlist-error,
+    .playlist-loading {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .playlist-empty.visible,
+    .playlist-error.visible,
+    .playlist-loading.visible {
+      display: flex;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    @media (max-width: 980px) {
+      header {
+        padding: 16px 16px 12px;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .header-meta { text-align: left; }
+
+      main {
+        grid-template-columns: 1fr;
+        padding: 14px 12px 28px;
+        gap: 14px;
+      }
+
+      .playlist-card {
+        position: static;
+        max-height: none;
+      }
+
+      .player-meta h2 { font-size: 18px; }
+
+      .controls .btn-primary { margin-left: 0; }
+
+      .playlist-item {
+        grid-template-columns: 96px minmax(0, 1fr);
+      }
+
+      .thumb { width: 96px; }
+    }
+
+    @media (max-width: 560px) {
+      .title-row { flex-direction: column; }
+      .now-playing { padding-top: 0; }
+      .controls button, .controls a.btn { flex: 1 1 auto; }
+      .controls { gap: 8px; }
+    }
   </style>
 </head>
 <body>
-  <!-- TOP HEADER -->
+  <a class="skip-link" href="#playerCard">Skip to player</a>
+
   <header>
-    <div>
+    <div class="brand">
+      <p class="kicker">One-page player</p>
       <h1>Niche Hub Player</h1>
-      <div class="subtitle" id="playlistStatus">Loading playlist…</div>
     </div>
-    <!-- Future upgrade spot: a "Player / Feed Mode" toggle button can go right here -->
+    <div class="header-meta">
+      <div id="playlistStatus">Loading playlist…</div>
+      <div>Press <kbd>/</kbd> to search · <kbd>?</kbd> for shortcuts</div>
+    </div>
   </header>
 
-  <!-- MAIN CONTENT: VIDEO PLAYER + PLAYLIST -->
   <main>
-    <!-- LEFT: INLINE HD VIDEO PLAYER -->
-    <section class="player-card">
+    <section class="player-card" id="playerCard">
       <div class="video-wrap">
-        <!--
-          Standard HTML5 video player.
-          Streams directly from the URL in videos.json (X's servers) with no local downloads.
-        -->
         <video id="videoPlayer" controls playsinline preload="metadata"></video>
 
-        <!-- Helpful fallback if the entry is an example placeholder or the stream link fails -->
-        <div class="fallback-notice" id="fallbackNotice">
+        <div class="stage-overlay visible" id="loadingOverlay" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <strong>Loading playlist</strong>
+          <p>Reading videos.json…</p>
+        </div>
+
+        <div class="stage-overlay" id="emptyOverlay" role="status">
+          <strong>Playlist is empty</strong>
+          <p>Add video entries to videos.json, save the file, and refresh this page.</p>
+        </div>
+
+        <div class="stage-overlay" id="errorOverlay" role="alert">
+          <strong>Could not load videos.json</strong>
+          <p id="errorText">Make sure index.html and videos.json are in the same folder and you opened the page with npx serve .</p>
+          <button class="btn-primary" id="retryBtn" type="button">Try again</button>
+        </div>
+
+        <div class="stage-overlay" id="fallbackNotice">
           <strong id="fallbackTitle">Stream unavailable</strong>
           <p id="fallbackText"></p>
           <a class="btn btn-primary" id="fallbackLink" href="#" target="_blank" rel="noopener noreferrer">
@@ -292,7 +576,10 @@
       </div>
 
       <div class="player-meta">
-        <h2 id="videoTitle">Select a video</h2>
+        <div class="title-row">
+          <h2 id="videoTitle">Select a video</h2>
+          <div class="now-playing" id="nowPlayingLabel" hidden>Now playing</div>
+        </div>
 
         <div class="meta-row">
           <span id="videoCreator"></span>
@@ -301,33 +588,58 @@
 
         <div class="controls">
           <button id="prevBtn" type="button">Previous</button>
+          <button id="playBtn" type="button">Play</button>
           <button id="nextBtn" type="button">Next</button>
-          <!-- Always links back to the creator's original X post for credit and fallback -->
+          <button id="muteBtn" type="button">Mute</button>
+          <button id="fullBtn" type="button">Fullscreen</button>
           <a class="btn btn-primary" id="originalPostLink" href="#" target="_blank" rel="noopener noreferrer">
             Original post on X
           </a>
         </div>
+
+        <p class="hint" id="shortcutHint">
+          Keyboard: Space play/pause, ←/→ seek, ↑/↓ volume, N next, P previous, M mute, F fullscreen, / search, Esc clear filters.
+        </p>
       </div>
     </section>
 
-    <!-- RIGHT: CLICKABLE PLAYLIST -->
-    <aside class="playlist-card">
-      <div class="playlist-header">
-        <span>Playlist</span>
-        <span class="subtitle" id="playlistCount">0 videos</span>
+    <aside class="playlist-card" id="playlistCard">
+      <div class="playlist-toolbar">
+        <div class="playlist-header">
+          <h2>Playlist</h2>
+          <span class="playlist-status" id="playlistCount">0 videos</span>
+        </div>
+
+        <label class="search-wrap">
+          <span class="sr-only">Search playlist</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="searchInput" type="search" placeholder="Search title, creator, or tag" autocomplete="off" />
+        </label>
+
+        <div class="filter-row" id="tagFilters" aria-label="Filter by tag"></div>
+        <div class="playlist-status" id="filterStatus"></div>
+      </div>
+
+      <div class="playlist-loading visible" id="playlistLoading" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Loading playlist…</span>
+      </div>
+      <div class="playlist-error" id="playlistError" role="alert">
+        <strong>Playlist unavailable</strong>
+        <span>videos.json could not be loaded.</span>
+      </div>
+      <div class="playlist-empty" id="playlistEmpty">
+        <strong id="playlistEmptyTitle">No videos yet</strong>
+        <span id="playlistEmptyText">Add entries to videos.json to fill this list.</span>
+        <button id="clearFiltersBtn" type="button" hidden>Clear filters</button>
       </div>
       <ul class="playlist" id="playlist"></ul>
     </aside>
   </main>
 
-  <!--
-    APP LOGIC (JavaScript)
-    1. Loads videos.json from the same folder.
-    2. Draws the clickable playlist.
-    3. Loads the selected HD stream URL into the <video> player.
-  -->
   <script>
-    // Grab the HTML elements we need to update
+    const STORAGE_KEY = "niche-hub-player.playback.v1";
+
     const videoPlayer = document.getElementById("videoPlayer");
     const videoTitle = document.getElementById("videoTitle");
     const videoCreator = document.getElementById("videoCreator");
@@ -338,38 +650,341 @@
     const playlistStatus = document.getElementById("playlistStatus");
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
+    const playBtn = document.getElementById("playBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const fullBtn = document.getElementById("fullBtn");
     const fallbackNotice = document.getElementById("fallbackNotice");
     const fallbackTitle = document.getElementById("fallbackTitle");
     const fallbackText = document.getElementById("fallbackText");
     const fallbackLink = document.getElementById("fallbackLink");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const emptyOverlay = document.getElementById("emptyOverlay");
+    const errorOverlay = document.getElementById("errorOverlay");
+    const errorText = document.getElementById("errorText");
+    const retryBtn = document.getElementById("retryBtn");
+    const searchInput = document.getElementById("searchInput");
+    const tagFilters = document.getElementById("tagFilters");
+    const filterStatus = document.getElementById("filterStatus");
+    const playlistLoading = document.getElementById("playlistLoading");
+    const playlistError = document.getElementById("playlistError");
+    const playlistEmpty = document.getElementById("playlistEmpty");
+    const playlistEmptyTitle = document.getElementById("playlistEmptyTitle");
+    const playlistEmptyText = document.getElementById("playlistEmptyText");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const nowPlayingLabel = document.getElementById("nowPlayingLabel");
 
     let videos = [];
-    let currentIndex = 0;
+    let currentIndex = -1;
+    let selectedTags = [];
+    let searchQuery = "";
+    let loadState = "loading";
+    let pendingSeek = null;
+    let saveTimer = null;
 
-    // Show or hide the fallback overlay on top of the video player
-    function showFallback(title, text, postUrl) {
-      fallbackTitle.textContent = title;
-      fallbackText.textContent = text;
-      fallbackLink.href = postUrl || "#";
-      fallbackNotice.classList.add("visible");
+    function safeUrl(url) {
+      if (!url || typeof url !== "string") return "";
+      try {
+        const parsed = new URL(url, window.location.href);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+      } catch (err) {
+        return "";
+      }
+      return "";
     }
 
-    function hideFallback() {
+    function clipId(item, index) {
+      return String(item.id || item.streamUrl || item.title || `clip-${index}`);
+    }
+
+    function isPlaceholder(item) {
+      return Boolean(
+        item.example ||
+        !item.streamUrl ||
+        String(item.streamUrl).includes("EXAMPLE_HD_STREAM")
+      );
+    }
+
+    function readStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { currentId: "", positions: {} };
+        const parsed = JSON.parse(raw);
+        return {
+          currentId: parsed.currentId || "",
+          positions: parsed.positions && typeof parsed.positions === "object" ? parsed.positions : {},
+        };
+      } catch (err) {
+        return { currentId: "", positions: {} };
+      }
+    }
+
+    function writeStore(next) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (err) {
+        // Private mode or blocked storage should not break playback.
+      }
+    }
+
+    function savePlayback(force) {
+      if (currentIndex < 0 || !videos[currentIndex]) return;
+      const item = videos[currentIndex];
+      const store = readStore();
+      store.currentId = clipId(item, currentIndex);
+      if (!isPlaceholder(item) && Number.isFinite(videoPlayer.currentTime) && videoPlayer.duration) {
+        const nearEnd = videoPlayer.duration - videoPlayer.currentTime < 2;
+        store.positions[store.currentId] = nearEnd ? 0 : videoPlayer.currentTime;
+      }
+      writeStore(store);
+      if (!force && saveTimer) return;
+    }
+
+    function scheduleSave() {
+      if (saveTimer) return;
+      saveTimer = window.setTimeout(() => {
+        saveTimer = null;
+        savePlayback(true);
+      }, 800);
+    }
+
+    function hideOverlays() {
+      loadingOverlay.classList.remove("visible");
+      emptyOverlay.classList.remove("visible");
+      errorOverlay.classList.remove("visible");
       fallbackNotice.classList.remove("visible");
     }
 
-    // Load one video by its position in the videos array
-    function selectVideo(index) {
-      if (!videos.length) return;
+    function showFallback(title, text, postUrl) {
+      hideOverlays();
+      fallbackTitle.textContent = title;
+      fallbackText.textContent = text;
+      const href = safeUrl(postUrl);
+      fallbackLink.href = href || "#";
+      fallbackLink.hidden = !href;
+      fallbackNotice.classList.add("visible");
+    }
+
+    function setPlaylistPanels({ loading = false, error = false, empty = false } = {}) {
+      playlistLoading.classList.toggle("visible", loading);
+      playlistError.classList.toggle("visible", error);
+      playlistEmpty.classList.toggle("visible", empty);
+      playlistEl.hidden = loading || error || empty;
+    }
+
+    function uniqueTags() {
+      const tags = new Set();
+      videos.forEach((item) => {
+        (item.tags || []).forEach((tag) => {
+          if (tag) tags.add(String(tag));
+        });
+      });
+      return Array.from(tags).sort((a, b) => a.localeCompare(b));
+    }
+
+    function matchesFilters(item) {
+      const haystack = [item.title, item.creator, item.date, ...(item.tags || [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      const query = searchQuery.trim().toLowerCase();
+      if (query && !haystack.includes(query)) return false;
+      if (selectedTags.length && !selectedTags.every((tag) => (item.tags || []).includes(tag))) {
+        return false;
+      }
+      return true;
+    }
+
+    function filteredEntries() {
+      return videos
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => matchesFilters(item));
+    }
+
+    function hashHue(text) {
+      let hash = 0;
+      const value = String(text || "clip");
+      for (let i = 0; i < value.length; i += 1) {
+        hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+      }
+      return hash % 360;
+    }
+
+    function makeThumb(item) {
+      const thumb = document.createElement("div");
+      thumb.className = "thumb";
+      const fallback = document.createElement("div");
+      fallback.className = "thumb-fallback";
+      const hue = hashHue(item.title || item.creator);
+      fallback.style.background = `linear-gradient(145deg, hsl(${hue} 28% 22%), hsl(${(hue + 40) % 360} 24% 12%))`;
+      const words = String(item.title || item.creator || "Clip")
+        .replace(/[@—–-]/g, " ")
+        .split(/\s+/)
+        .filter((word) => /[A-Za-z0-9]/.test(word));
+      fallback.textContent = words.slice(0, 2).map((word) => word[0]).join("").toUpperCase() || "▶";
+
+      const thumbUrl = safeUrl(item.thumbnailUrl);
+      if (thumbUrl) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = thumbUrl;
+        img.addEventListener("error", () => {
+          img.remove();
+          thumb.appendChild(fallback);
+        });
+        thumb.appendChild(img);
+      } else {
+        thumb.appendChild(fallback);
+      }
+      return thumb;
+    }
+
+    function renderTagFilters() {
+      tagFilters.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "tag-filter";
+      allBtn.textContent = "All";
+      allBtn.setAttribute("aria-pressed", selectedTags.length === 0 ? "true" : "false");
+      allBtn.addEventListener("click", () => {
+        selectedTags = [];
+        renderTagFilters();
+        renderPlaylist();
+      });
+      tagFilters.appendChild(allBtn);
+
+      uniqueTags().forEach((tag) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tag-filter";
+        btn.textContent = tag;
+        btn.setAttribute("aria-pressed", selectedTags.includes(tag) ? "true" : "false");
+        btn.addEventListener("click", () => {
+          selectedTags = selectedTags.includes(tag)
+            ? selectedTags.filter((value) => value !== tag)
+            : selectedTags.concat(tag);
+          renderTagFilters();
+          renderPlaylist();
+        });
+        tagFilters.appendChild(btn);
+      });
+    }
+
+    function renderPlaylist() {
+      playlistEl.innerHTML = "";
+
+      if (loadState === "loading") {
+        playlistCount.textContent = "Loading…";
+        filterStatus.textContent = "";
+        setPlaylistPanels({ loading: true });
+        return;
+      }
+
+      if (loadState === "error") {
+        playlistCount.textContent = "Unavailable";
+        filterStatus.textContent = "";
+        setPlaylistPanels({ error: true });
+        return;
+      }
+
+      const entries = filteredEntries();
+      const filtersOn = Boolean(searchQuery.trim() || selectedTags.length);
+      playlistCount.textContent = filtersOn
+        ? `${entries.length} of ${videos.length}`
+        : `${videos.length} ${videos.length === 1 ? "video" : "videos"}`;
+      filterStatus.textContent = filtersOn
+        ? `Showing ${entries.length} matching ${entries.length === 1 ? "clip" : "clips"}`
+        : "Browse the full playlist";
+
+      if (!videos.length) {
+        playlistEmptyTitle.textContent = "No videos yet";
+        playlistEmptyText.textContent = "Add entries to videos.json to fill this list.";
+        clearFiltersBtn.hidden = true;
+        setPlaylistPanels({ empty: true });
+        return;
+      }
+
+      if (!entries.length) {
+        playlistEmptyTitle.textContent = "No matching clips";
+        playlistEmptyText.textContent = "Try a different search or clear the tag filters.";
+        clearFiltersBtn.hidden = false;
+        setPlaylistPanels({ empty: true });
+        return;
+      }
+
+      setPlaylistPanels();
+      entries.forEach(({ item, index }) => {
+        const li = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "playlist-item" + (index === currentIndex ? " active" : "");
+        button.dataset.index = String(index);
+
+        const copy = document.createElement("div");
+        copy.className = "item-copy";
+
+        const title = document.createElement("div");
+        title.className = "item-title";
+        title.textContent = item.title || "Untitled video";
+
+        const sub = document.createElement("div");
+        sub.className = "item-sub";
+        const creator = document.createElement("span");
+        creator.textContent = item.creator || "";
+        const date = document.createElement("span");
+        date.textContent = item.date || "";
+        sub.append(creator, date);
+
+        const tags = document.createElement("div");
+        tags.className = "item-tags";
+        (item.tags || []).forEach((tag) => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = tag;
+          tags.appendChild(span);
+        });
+
+        copy.append(title, sub, tags);
+        button.append(makeThumb(item), copy);
+        button.addEventListener("click", () => selectVideo(index));
+        li.appendChild(button);
+        playlistEl.appendChild(li);
+      });
+
+      if (
+        loadState === "ready" &&
+        currentIndex >= 0 &&
+        !entries.some(({ index }) => index === currentIndex)
+      ) {
+        selectVideo(entries[0].index);
+      }
+    }
+
+    function updateTransport() {
+      const entries = filteredEntries();
+      const pos = entries.findIndex(({ index }) => index === currentIndex);
+      prevBtn.disabled = pos <= 0;
+      nextBtn.disabled = pos === -1 || pos >= entries.length - 1;
+      playBtn.disabled = currentIndex < 0 || (videos[currentIndex] && isPlaceholder(videos[currentIndex]));
+      playBtn.textContent = videoPlayer.paused ? "Play" : "Pause";
+      muteBtn.textContent = videoPlayer.muted ? "Unmute" : "Mute";
+    }
+
+    function selectVideo(index, { restorePosition = true } = {}) {
+      if (!videos.length || index < 0 || index >= videos.length) return;
+      if (currentIndex >= 0) savePlayback(true);
+
       currentIndex = index;
       const item = videos[index];
+      const store = readStore();
+      const id = clipId(item, index);
 
-      // Update text details and original X post link
       videoTitle.textContent = item.title || "Untitled video";
       videoCreator.textContent = [item.creator, item.date].filter(Boolean).join(" · ");
-      originalPostLink.href = item.postUrl || "#";
+      const postHref = safeUrl(item.postUrl);
+      originalPostLink.href = postHref || "#";
+      originalPostLink.hidden = !postHref;
+      nowPlayingLabel.hidden = false;
 
-      // Draw tag pills (e.g. BBC, PAWG, Oil)
       videoTags.innerHTML = "";
       (item.tags || []).forEach((tag) => {
         const span = document.createElement("span");
@@ -378,41 +993,94 @@
         videoTags.appendChild(span);
       });
 
-      // Enable/disable Previous and Next buttons
-      prevBtn.disabled = index === 0;
-      nextBtn.disabled = index === videos.length - 1;
-
-      // Highlight the active item in the playlist
-      document.querySelectorAll(".playlist-item").forEach((el, i) => {
-        el.classList.toggle("active", i === index);
+      document.querySelectorAll(".playlist-item").forEach((el) => {
+        el.classList.toggle("active", Number(el.dataset.index) === index);
       });
 
-      // Reset player before loading the new stream URL
-      hideFallback();
+      hideOverlays();
       videoPlayer.pause();
       videoPlayer.removeAttribute("src");
-      videoPlayer.poster = item.thumbnailUrl || "";
+      videoPlayer.poster = safeUrl(item.thumbnailUrl);
+      pendingSeek = restorePosition ? Number(store.positions[id] || 0) : 0;
+      writeStore({ ...store, currentId: id });
 
-      // If this is a placeholder example entry, explain how to swap in a real URL
-      if (item.example || !item.streamUrl || item.streamUrl.includes("EXAMPLE_HD_STREAM")) {
+      if (isPlaceholder(item)) {
         videoPlayer.load();
         showFallback(
           "Example placeholder entry",
           "Replace streamUrl and postUrl in videos.json with a real HD stream link from your scan to play inline.",
           item.postUrl
         );
+        updateTransport();
         return;
       }
 
-      // Point the HTML5 player straight at the original host's HD stream URL
-      videoPlayer.src = item.streamUrl;
+      const streamUrl = safeUrl(item.streamUrl);
+      if (!streamUrl) {
+        showFallback(
+          "Couldn't stream this video inline",
+          "This entry is missing a usable streamUrl. You can still open the original X post.",
+          item.postUrl
+        );
+        updateTransport();
+        return;
+      }
+
+      videoPlayer.src = streamUrl;
       videoPlayer.load();
+      updateTransport();
     }
 
-    // If X's server blocks or expires a stream URL, offer a one-click link to the original post
+    function stepFiltered(delta) {
+      const entries = filteredEntries();
+      if (!entries.length) return;
+      const pos = entries.findIndex(({ index }) => index === currentIndex);
+      const nextPos = pos === -1 ? (delta > 0 ? 0 : entries.length - 1) : pos + delta;
+      if (nextPos < 0 || nextPos >= entries.length) return;
+      selectVideo(entries[nextPos].index, { restorePosition: true });
+    }
+
+    function togglePlay() {
+      if (currentIndex < 0 || isPlaceholder(videos[currentIndex])) return;
+      if (videoPlayer.paused) videoPlayer.play().catch(() => {});
+      else videoPlayer.pause();
+    }
+
+    function isTypingTarget(target) {
+      if (!target) return false;
+      const tag = target.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || target.isContentEditable;
+    }
+
+    function clearFilters() {
+      searchQuery = "";
+      selectedTags = [];
+      searchInput.value = "";
+      renderTagFilters();
+      renderPlaylist();
+    }
+
+    videoPlayer.addEventListener("loadedmetadata", () => {
+      if (pendingSeek && pendingSeek > 0 && pendingSeek < videoPlayer.duration - 1) {
+        videoPlayer.currentTime = pendingSeek;
+      }
+      pendingSeek = null;
+    });
+
+    videoPlayer.addEventListener("timeupdate", scheduleSave);
+    videoPlayer.addEventListener("pause", () => {
+      savePlayback(true);
+      updateTransport();
+    });
+    videoPlayer.addEventListener("play", updateTransport);
+    videoPlayer.addEventListener("ended", () => {
+      savePlayback(true);
+      updateTransport();
+    });
+
     videoPlayer.addEventListener("error", () => {
       const item = videos[currentIndex];
-      if (!item || item.example) return;
+      if (!item || isPlaceholder(item) || loadState !== "ready") return;
       showFallback(
         "Couldn't stream this video inline",
         "The host may have expired or restricted this direct link. You can still watch it on the original X post.",
@@ -420,63 +1088,130 @@
       );
     });
 
-    // Build the clickable playlist sidebar from videos.json
-    function renderPlaylist() {
-      playlistEl.innerHTML = "";
-      playlistCount.textContent = `${videos.length} ${videos.length === 1 ? "video" : "videos"}`;
+    prevBtn.addEventListener("click", () => stepFiltered(-1));
+    nextBtn.addEventListener("click", () => stepFiltered(1));
+    playBtn.addEventListener("click", togglePlay);
+    muteBtn.addEventListener("click", () => {
+      videoPlayer.muted = !videoPlayer.muted;
+      updateTransport();
+    });
+    fullBtn.addEventListener("click", () => {
+      const wrap = document.querySelector(".video-wrap");
+      if (!document.fullscreenElement) wrap.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+    retryBtn.addEventListener("click", () => init());
+    clearFiltersBtn.addEventListener("click", clearFilters);
 
-      videos.forEach((item, index) => {
-        const li = document.createElement("li");
-        li.className = "playlist-item";
-        li.innerHTML = `
-          <div class="item-title"></div>
-          <div class="item-sub">
-            <span class="item-creator"></span>
-            <span class="item-date"></span>
-          </div>
-        `;
-        li.querySelector(".item-title").textContent = item.title || "Untitled video";
-        li.querySelector(".item-creator").textContent = item.creator || "";
-        li.querySelector(".item-date").textContent = item.date || "";
-        li.addEventListener("click", () => selectVideo(index));
-        playlistEl.appendChild(li);
-      });
-    }
-
-    // Wire up Previous and Next buttons
-    prevBtn.addEventListener("click", () => {
-      if (currentIndex > 0) selectVideo(currentIndex - 1);
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      renderPlaylist();
     });
 
-    nextBtn.addEventListener("click", () => {
-      if (currentIndex < videos.length - 1) selectVideo(currentIndex + 1);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "/" && !isTypingTarget(event.target)) {
+        event.preventDefault();
+        searchInput.focus();
+        return;
+      }
+
+      if (event.key === "?" && !isTypingTarget(event.target)) {
+        document.getElementById("shortcutHint").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
+
+      if (event.key === "Escape") {
+        if (searchQuery || selectedTags.length) {
+          clearFilters();
+          searchInput.blur();
+        } else if (isTypingTarget(event.target)) {
+          event.target.blur();
+        }
+        return;
+      }
+
+      if (isTypingTarget(event.target)) return;
+
+      const key = event.key.toLowerCase();
+      if (event.code === "Space" || key === "k") {
+        event.preventDefault();
+        togglePlay();
+      } else if (event.key === "ArrowRight" || key === "l") {
+        event.preventDefault();
+        if (!videoPlayer.paused || videoPlayer.currentTime) videoPlayer.currentTime += 5;
+      } else if (event.key === "ArrowLeft" || key === "j") {
+        event.preventDefault();
+        videoPlayer.currentTime = Math.max(0, videoPlayer.currentTime - 5);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        videoPlayer.volume = Math.min(1, videoPlayer.volume + 0.1);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        videoPlayer.volume = Math.max(0, videoPlayer.volume - 0.1);
+      } else if (key === "n") {
+        stepFiltered(1);
+      } else if (key === "p") {
+        stepFiltered(-1);
+      } else if (key === "m") {
+        videoPlayer.muted = !videoPlayer.muted;
+        updateTransport();
+      } else if (key === "f") {
+        fullBtn.click();
+      }
     });
 
-    // Start the app: fetch videos.json from the same folder
+    window.addEventListener("beforeunload", () => savePlayback(true));
+
     async function init() {
+      loadState = "loading";
+      videos = [];
+      currentIndex = -1;
+      hideOverlays();
+      loadingOverlay.classList.add("visible");
+      playlistStatus.textContent = "Loading playlist…";
+      videoTitle.textContent = "Loading playlist";
+      videoCreator.textContent = "";
+      videoTags.innerHTML = "";
+      nowPlayingLabel.hidden = true;
+      originalPostLink.hidden = true;
+      renderPlaylist();
+      updateTransport();
+
       try {
         const response = await fetch("./videos.json", { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-
         videos = Array.isArray(data.videos) ? data.videos : [];
+        loadState = "ready";
         playlistStatus.textContent = data.updatedAt
           ? `Last updated ${data.updatedAt}`
           : "Playlist loaded";
 
+        renderTagFilters();
         renderPlaylist();
-        if (videos.length > 0) {
-          selectVideo(0);
-        } else {
-          showFallback("Playlist is empty", "Add video entries to videos.json and refresh the page.", "#");
+
+        if (!videos.length) {
+          hideOverlays();
+          emptyOverlay.classList.add("visible");
+          videoTitle.textContent = "Playlist is empty";
+          originalPostLink.hidden = true;
+          updateTransport();
+          return;
         }
+
+        const store = readStore();
+        const restoredIndex = videos.findIndex((item, index) => clipId(item, index) === store.currentId);
+        selectVideo(restoredIndex >= 0 ? restoredIndex : 0, { restorePosition: true });
       } catch (err) {
+        loadState = "error";
         playlistStatus.textContent = "Could not load videos.json";
-        showFallback(
-          "Could not load videos.json",
-          "Make sure index.html and videos.json are in the same folder and you opened the page using npx serve .",
-          "#"
-        );
+        videoTitle.textContent = "Playlist unavailable";
+        originalPostLink.hidden = true;
+        errorText.textContent = "Make sure index.html and videos.json are in the same folder, the JSON is valid, and you opened the page using npx serve .";
+        hideOverlays();
+        errorOverlay.classList.add("visible");
+        renderPlaylist();
+        updateTransport();
       }
     }
 
